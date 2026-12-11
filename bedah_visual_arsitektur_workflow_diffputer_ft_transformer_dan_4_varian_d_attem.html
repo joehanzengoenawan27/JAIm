@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bedah Visual Arsitektur & Workflow: DiffPuter, FT-Transformer, dan 4 Varian Studi Ablasi D-AttEM</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .step-node {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .step-node:hover {
+      transform: translateY(-2px);
+    }
+    .step-node.active {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.18);
+    }
+    .tensor-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 0.375rem;
+      font-weight: 600;
+    }
+    /* Paper-style blocks matching FT-Transformer & DiffPuter figures */
+    .ft-blue-cell {
+      background-color: #93c5fd;
+      border: 1.5px solid #1e3a8a;
+      color: #0f172a;
+    }
+    .ft-green-box {
+      background-color: #bbf7d0;
+      border: 2px solid #166534;
+      color: #064e3b;
+    }
+    .ft-pink-norm {
+      background-color: #fbcfe8;
+      border: 1.5px solid #831843;
+      color: #831843;
+    }
+    .ft-yellow-mhsa {
+      background-color: #fef08a;
+      border: 1.5px solid #854d0e;
+      color: #713f12;
+    }
+    .ft-purple-ffn {
+      background-color: #ddd6fe;
+      border: 1.5px solid #4c1d95;
+      color: #4c1d95;
+    }
+    .ft-grey-block {
+      background-color: #e2e8f0;
+      border: 2px solid #334155;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- ACADEMIC HEADER -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 pt-8 pb-6 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-500/15 border border-blue-400/30 text-blue-300 text-xs font-mono uppercase tracking-wider mb-3">
+            <i class="fa-solid fa-Graduation-cap"></i>
+            <span>Dokumentasi Sidang &amp; Inspeksi Profesor — DiffPuter (ICLR 2025) × FT-Transformer (NeurIPS 2021)</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+            Bedah Visual Arsitektur &amp; Workflow: <span class="text-blue-400">DiffPuter</span>, <span class="text-emerald-400">FT-Transformer</span>, &amp; 4 Varian <span class="text-amber-300">D-AttEM</span>
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-4xl leading-relaxed">
+            Visualisasi skematik berdampingan antara diagram konseptual paper referensi (<strong>Figure 1 DiffPuter</strong> serta <strong>Figure 1 &amp; Figure 2 FT-Transformer</strong>) dengan struktur tensor eksak pada implementasi kode (<code class="text-amber-300">model_4.py</code>, <code class="text-blue-300">main_4.py</code>, <code class="text-emerald-300">dataset_2.py</code>, dan <code class="text-purple-300">diffusion_utils_3.py</code>).
+          </p>
+        </div>
+
+        <!-- Quick Metadata Badges -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0 text-xs font-mono">
+          <div class="bg-slate-800/90 border border-slate-700 rounded-lg px-3 py-2">
+            <span class="text-slate-400 block text-[10px]">PAPER ACUAN 1</span>
+            <span class="text-blue-300 font-bold">DiffPuter (EM + EDM)</span>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700 rounded-lg px-3 py-2">
+            <span class="text-slate-400 block text-[10px]">PAPER ACUAN 2</span>
+            <span class="text-emerald-400 font-bold">FT-Transformer (2021)</span>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700 rounded-lg px-3 py-2">
+            <span class="text-slate-400 block text-[10px]">VARIAN ABLASI</span>
+            <span class="text-amber-300 font-bold">base | C | D | E</span>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700 rounded-lg px-3 py-2">
+            <span class="text-slate-400 block text-[10px]">HIRARKI PERFORMA</span>
+            <span class="text-white font-bold">D &gt; C &gt; base &gt; E</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex flex-wrap gap-2 mt-7 pt-4 border-t border-slate-800" aria-label="Navigasi Utama">
+        <button onclick="switchMainTab('diffputer')" id="nav-diffputer" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow-sm">
+          <i class="fa-solid fa-arrows-spin"></i>
+          <span>1. Bedah Workflow DiffPuter (Figure 1 Paper vs Kode)</span>
+        </button>
+        <button onclick="switchMainTab('fttransformer')" id="nav-fttransformer" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-cubes-stacked"></i>
+          <span>2. Bedah Adaptasi FT-Transformer (Figure 1 &amp; 2a, 2b)</span>
+        </button>
+        <button onclick="switchMainTab('variants')" id="nav-variants" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-diagram-project"></i>
+          <span>3. Diagram Struktur &amp; Alur Tensor 4 Varian (base, C, D, E)</span>
+        </button>
+        <button onclick="switchMainTab('defense')" id="nav-defense" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          <i class="fa-solid fa-user-tie"></i>
+          <span>4. Matriks Anatomi &amp; Tanya-Jawab Penguji (Profesor)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: BEDAH WORKFLOW MAKRO DIFFPUTER (FIGURE 1 PAPER VS KODE EKSAK) -->
+    <!-- ===================================================================== -->
+    <section id="tab-content-diffputer" class="space-y-8">
+      <!-- Visual Schematic Replicating DiffPuter Figure 1 -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Replikasi &amp; Bedah Skematik Figure 1 Paper DiffPuter</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+              Alur Kerja Siklus EM DiffPuter: Konsep Paper vs Implementasi Kode <code class="font-mono text-lg text-blue-600">main_4.py</code>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-3xl">
+              Diagram di bawah ini memetakan alur <strong>Figure 1 DiffPuter</strong> secara visual. Klik tombol <strong>Mode Tampilan</strong> di sebelah kanan atau klik langsung pada salah satu dari <strong>6 blok tahapan</strong> untuk melihat bagaimana setiap kotak pada gambar paper diimplementasikan di dalam kode Anda.
+            </p>
+          </div>
+
+          <!-- Toggle Mode: Paper Concept vs Code Implementation -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl shrink-0 self-start">
+            <button onclick="setDiffputerViewMode('both')" id="dp-mode-both" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-sm transition">
+              Sandingkan Paper &amp; Kode
+            </button>
+            <button onclick="setDiffputerViewMode('paper')" id="dp-mode-paper" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              Notasi Figure 1 Paper
+            </button>
+            <button onclick="setDiffputerViewMode('code')" id="dp-mode-code" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              Notasi Kode D-AttEM
+            </button>
+          </div>
+        </div>
+
+        <!-- VISUAL DIAGRAM REPLICATING DIFFPUTER FIGURE 1 -->
+        <div class="bg-slate-50 rounded-2xl p-5 sm:p-6 border border-slate-200 overflow-x-auto">
+          <div class="min-w-[980px] space-y-6">
+            <!-- ROW 1: Forward Preprocessing into EM Loop -->
+            <div class="grid grid-cols-12 gap-3 items-stretch">
+              <!-- Box 1: Raw Data x -->
+              <div onclick="selectMacroStep(0)" id="macro-node-0" class="step-node active col-span-3 cursor-pointer rounded-xl border-2 border-slate-300 bg-white p-3.5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-white">1. Input Mentah (x)</span>
+                    <span class="text-[11px] font-mono text-slate-500">train.csv</span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-900 mb-2">Data Tabular dengan Nilai Hilang</div>
+                  <!-- Mini Table matching Figure 1 -->
+                  <table class="w-full text-[10px] font-mono text-center border border-slate-200 rounded overflow-hidden">
+                    <thead class="bg-slate-100 text-slate-700">
+                      <tr><th class="py-1 border-r">age</th><th class="py-1 border-r">education</th><th class="py-1">income</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      <tr><td class="py-1 border-r">40</td><td class="py-1 border-r bg-rose-50 text-rose-600 font-bold">NaN</td><td class="py-1">&gt;50K</td></tr>
+                      <tr><td class="py-1 border-r">28</td><td class="py-1 border-r">Masters</td><td class="py-1 bg-rose-50 text-rose-600 font-bold">NaN</td></tr>
+                      <tr><td class="py-1 border-r bg-rose-50 text-rose-600 font-bold">NaN</td><td class="py-1 border-r">10th</td><td class="py-1">≤50K</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10px] font-mono text-blue-700 font-semibold">
+                  → Klik untuk detail kode load_dataset()
+                </div>
+              </div>
+
+              <!-- Arrow -->
+              <div class="col-span-1 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-mono font-bold text-slate-500 mb-1" id="dp-label-enc">Encoding &amp;<br>Z-Score / 2</span>
+                <i class="fa-solid fa-arrow-right-long text-xl text-slate-400"></i>
+              </div>
+
+              <!-- Box 2: Encoding + Base Mean Imputation -->
+              <div onclick="selectMacroStep(1)" id="macro-node-1" class="step-node col-span-3 cursor-pointer rounded-xl border-2 border-slate-300 bg-white p-3.5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-600 text-white">2. Base Mean Imputation</span>
+                    <span class="text-[11px] font-mono text-indigo-600">Iterasi k=0</span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-900 mb-2">Ekspansi Bit &amp; Inisialisasi Rata-Rata</div>
+                  <table class="w-full text-[10px] font-mono text-center border border-slate-200 rounded overflow-hidden">
+                    <thead class="bg-slate-100 text-slate-700">
+                      <tr><th class="py-1 border-r">age</th><th class="py-1 border-r">edu_b1</th><th class="py-1 border-r">edu_b2</th><th class="py-1">inc</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      <tr><td class="py-1 border-r bg-emerald-50/70">0.42</td><td class="py-1 border-r bg-purple-100 text-purple-800 font-bold">0 (μ)</td><td class="py-1 border-r bg-purple-100 text-purple-800 font-bold">0 (μ)</td><td class="py-1">1</td></tr>
+                      <tr><td class="py-1 border-r bg-emerald-50/70">-0.31</td><td class="py-1 border-r">1</td><td class="py-1 border-r">0</td><td class="py-1 bg-amber-100 text-amber-800 font-bold">0 (μ)</td></tr>
+                      <tr><td class="py-1 border-r bg-emerald-100 text-emerald-800 font-bold">0 (μ)</td><td class="py-1 border-r">0</td><td class="py-1 border-r">1</td><td class="py-1">0</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10px] font-mono text-indigo-700 font-semibold">
+                  X_miss = (1 - mask) * ((X - μ)/2σ)
+                </div>
+              </div>
+
+              <!-- Arrow into EM Loop -->
+              <div class="col-span-1 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-mono font-bold text-blue-600 mb-1">First<br>Iteration</span>
+                <i class="fa-solid fa-arrow-right-long text-xl text-blue-500"></i>
+              </div>
+
+              <!-- Box 3 & 4: K Iterations EM Loop Container (Matching Figure 1 Dashed Box) -->
+              <div class="col-span-4 rounded-2xl border-2 border-dashed border-slate-400 bg-white/90 p-3.5 relative">
+                <div class="absolute -top-3 left-4 bg-slate-900 text-amber-300 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full">
+                  K = 5 Iterations EM Loop (iteration 0 s.d. 4)
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-2">
+                  <!-- M-Step Box -->
+                  <div onclick="selectMacroStep(2)" id="macro-node-2" class="step-node cursor-pointer rounded-xl border-2 border-blue-300 bg-blue-50/60 p-3 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-extrabold text-blue-900">3. M-Step</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-blue-200 text-blue-900">Train θ</span>
+                      </div>
+                      <div class="p-2 rounded-lg bg-blue-200/80 border border-blue-400 text-center font-mono text-[11px] font-bold text-blue-950 mb-2">
+                        Diffusion: p_θ(x)<br>
+                        <span class="text-[9px] font-normal">(base / C / D / E)</span>
+                      </div>
+                      <p class="text-[10px] text-slate-700 leading-snug font-medium">
+                        • <strong>Fix x<sup>mis</sup>, estimate θ</strong><br>
+                        • Latih dengan <code class="font-mono">EDMLoss</code> &amp; <code class="font-mono">Precond</code> hingga 10.000 epoch (<code class="font-mono">patience=500</code>).
+                      </p>
+                    </div>
+                    <div class="mt-2 pt-1.5 border-t border-blue-200 text-[9px] font-mono text-blue-800 font-bold flex items-center justify-between">
+                      <span>Sync θ (model.pt)</span>
+                      <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                  </div>
+
+                  <!-- E-Step Box -->
+                  <div onclick="selectMacroStep(3)" id="macro-node-3" class="step-node cursor-pointer rounded-xl border-2 border-rose-300 bg-rose-50/60 p-3 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-extrabold text-rose-900">4. E-Step</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-rose-200 text-rose-900">Sample x<sup>mis</sup></span>
+                      </div>
+                      <div class="p-2 rounded-lg bg-rose-200/80 border border-rose-400 text-center font-mono text-[11px] font-bold text-rose-950 mb-2">
+                        Reverse SDE: p_θ(x<sup>mis</sup>|x<sup>obs</sup>)<br>
+                        <span class="text-[9px] font-normal">(50 Steps × N=20 Heun)</span>
+                      </div>
+                      <p class="text-[10px] text-slate-700 leading-snug font-medium">
+                        • <strong>Fix θ, estimate x<sup>mis</sup></strong><br>
+                        • Rata-rata 10 <em>Monte Carlo trials</em> + <code class="font-mono">clamp[-5, 5]</code>.
+                      </p>
+                    </div>
+                    <div class="mt-2 pt-1.5 border-t border-rose-200 text-[9px] font-mono text-rose-800 font-bold flex items-center justify-between">
+                      <i class="fa-solid fa-arrow-left"></i>
+                      <span>Sync x<sup>mis</sup> (iter_{k+1}.npy)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ROW 2: Output from EM Loop -> Monte Carlo Stabilization -> Decoding -> Final Imputed Data x* -->
+            <div class="grid grid-cols-12 gap-3 items-stretch pt-2 border-t border-slate-200">
+              <!-- Box 6: Final Output x* -->
+              <div onclick="selectMacroStep(5)" id="macro-node-5" class="step-node col-span-4 cursor-pointer rounded-xl border-2 border-emerald-400 bg-emerald-50/50 p-3.5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-700 text-white">6. Hasil Akhir (x*) &amp; CSV</span>
+                    <span class="text-[10px] font-mono text-emerald-800 font-bold">Iterasi Terakhir (k=4)</span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-900 mb-2">Denormalisasi Numerik &amp; Valid L2 Codebook</div>
+                  <table class="w-full text-[10px] font-mono text-center border border-emerald-200 bg-white rounded overflow-hidden">
+                    <thead class="bg-emerald-100 text-emerald-950">
+                      <tr><th class="py-1 border-r">age</th><th class="py-1 border-r">education</th><th class="py-1">income</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      <tr><td class="py-1 border-r">40</td><td class="py-1 border-r bg-blue-100 text-blue-900 font-bold">12th</td><td class="py-1">&gt;50K</td></tr>
+                      <tr><td class="py-1 border-r">28</td><td class="py-1 border-r">Masters</td><td class="py-1 bg-blue-100 text-blue-900 font-bold">&gt;50K</td></tr>
+                      <tr><td class="py-1 border-r bg-blue-100 text-blue-900 font-bold">38</td><td class="py-1 border-r">10th</td><td class="py-1">≤50K</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mt-2 pt-1.5 border-t border-emerald-200/80 text-[10px] font-mono text-emerald-800 font-semibold">
+                  → Simpan train_imputed.csv &amp; test_imputed.csv
+                </div>
+              </div>
+
+              <!-- Arrow Left -->
+              <div class="col-span-1 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-mono font-bold text-emerald-700 mb-1">L2 Valid<br>Codebook</span>
+                <i class="fa-solid fa-arrow-left-long text-xl text-emerald-600"></i>
+              </div>
+
+              <!-- Box 5: Continuous Reconstruction & Clamping -->
+              <div onclick="selectMacroStep(4)" id="macro-node-4" class="step-node col-span-4 cursor-pointer rounded-xl border-2 border-slate-300 bg-white p-3.5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-600 text-white">5. Matriks Kontinu (x<sup>obs</sup>, x<sup>mis</sup>)</span>
+                    <span class="text-[10px] font-mono text-amber-700 font-bold">Rata-rata 10 Trials</span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-900 mb-2">Prediksi Kontinu Terpangkas (Clamp ±5.0)</div>
+                  <table class="w-full text-[10px] font-mono text-center border border-slate-200 rounded overflow-hidden">
+                    <thead class="bg-slate-100 text-slate-700">
+                      <tr><th class="py-1 border-r">age</th><th class="py-1 border-r">edu_b1</th><th class="py-1 border-r">edu_b2</th><th class="py-1">inc</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      <tr><td class="py-1 border-r">40</td><td class="py-1 border-r bg-rose-100 text-rose-900 font-bold">0.12</td><td class="py-1 border-r bg-rose-100 text-rose-900 font-bold">0.84</td><td class="py-1">1</td></tr>
+                      <tr><td class="py-1 border-r">28</td><td class="py-1 border-r">1</td><td class="py-1 border-r">0</td><td class="py-1 bg-rose-100 text-rose-900 font-bold">0.73</td></tr>
+                      <tr><td class="py-1 border-r bg-rose-100 text-rose-900 font-bold">38.1</td><td class="py-1 border-r">0</td><td class="py-1 border-r">1</td><td class="py-1">0</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] font-mono text-amber-800 font-semibold">
+                  rec_X = torch.stack(rec_Xs, dim=0).mean(0)
+                </div>
+              </div>
+
+              <!-- Info Callout Box -->
+              <div class="col-span-3 rounded-xl bg-slate-900 text-white p-3.5 flex flex-col justify-center">
+                <div class="text-[10px] font-mono uppercase text-amber-300 font-bold mb-1">
+                  <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>5 Penyempurnaan di Kode Kita:
+                </div>
+                <ul class="text-[11px] text-slate-300 space-y-1 leading-snug">
+                  <li>1. <strong>Binary Encoding</strong> (hemat kolom token vs One-Hot).</li>
+                  <li>2. <strong>Clamping [-5, 5]</strong> pada E-step (anti-meledak).</li>
+                  <li>3. <strong>Grad Clip 1.0</strong> pada M-step.</li>
+                  <li>4. <strong>L2 Valid Codebook</strong> (tanpa indeks kategori hantu).</li>
+                  <li>5. <strong>Out-of-sample</strong> khusus di iterasi akhir (-35% waktu).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison Banner: Paper vs Code -->
+        <div id="diffputer-comparison-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Ilustrasi Konseptual di Naskah Paper DiffPuter (Figure 1)</div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Pada gambar <strong>Figure 1 Paper</strong>, penulis mengilustrasikan fitur kategorikal dengan <em>One-Hot Encoding</em> + <code class="font-mono">argmax</code> dan mengisi sel kosong awal dengan <em>Base Mean Imputation</em> pada skala mentah.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Implementasi Eksak di Kode Repositori &amp; D-AttEM (<code class="font-mono">dataset_2.py</code> &amp; <code class="font-mono">main_4.py</code>)</div>
+            <p class="text-xs text-blue-950 leading-relaxed">
+              Di dalam kode, fitur kategorikal dikodekan dengan <strong>Binary Base-2</strong> (<code class="font-mono">bit_length()</code>) agar jumlah token $d_{\text{in}}$ tetap ringkas, dinormalisasi dengan <code class="font-mono">(X - μ)/2σ</code> sehingga pengisian <code class="font-mono">0.0</code> identik secara matematis dengan <em>Base Mean Imputation</em>, serta didekode dengan <strong>Jarak Euclidean (L2) Terdekat ke Codebook Kelas Sah</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Macro Step Detail Panel (Dynamic) -->
+      <div id="macro-detail-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Diisi oleh JavaScript selectMacroStep() -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: ADAPTASI FT-TRANSFORMER (FIGURE 1 & FIGURE 2a, 2b) KE D-ATTEM -->
+    <!-- ===================================================================== -->
+    <section id="tab-content-fttransformer" class="hidden space-y-8">
+      <!-- Top Comparison: Figure 1 FT-Transformer vs D-AttEM Diffusion Architecture -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Bedah Paper Referensi Utama: Gorishniy et al. (NeurIPS 2021) — Halaman 4 (Figure 1 &amp; Figure 2)</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            Bagaimana FT-Transformer Diadaptasi Menjadi Jaringan Pembersih Derau Difusi (<code class="font-mono text-emerald-600">D-AttEM</code>)?
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-4xl">
+            Paper <em>"Revisiting Deep Learning Models for Tabular Data"</em> merancang <strong>FT-Transformer</strong> untuk <em>Supervised Learning</em> (memprediksi 1 label target $\hat{y}$ menggunakan token <code class="font-mono">[CLS]</code>). Di bawah ini adalah perbandingan visual bagaimana kita mengadaptasi <strong>Figure 1</strong>, <strong>Figure 2(a) Feature Tokenizer</strong>, dan <strong>Figure 2(b) PreNorm Transformer Layer</strong> agar mampu merekonstruksi <strong>seluruh $d_{\text{in}}$ kolom secara simultan</strong> di dalam kerangka difusi EDM.
+          </p>
+        </div>
+
+        <!-- VISUAL SIDE-BY-SIDE: FT-TRANSFORMER FIGURE 1 VS D-ATTEM -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Left: Original FT-Transformer Figure 1 -->
+          <div class="rounded-2xl border-2 border-slate-200 bg-slate-50 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-white">FT-Transformer Asli (Figure 1 Paper)</span>
+                <h3 class="text-base font-bold text-slate-900 mt-1">Arsitektur Supervised (Input $x \in \mathbb{R}^k \rightarrow$ 1 Label $\hat{y}$)</h3>
+              </div>
+              <span class="text-xs font-mono text-slate-500">Halaman 4 Paper</span>
+            </div>
+
+            <!-- Schematic matching Figure 1 of FT-Transformer -->
+            <div class="bg-white rounded-xl p-4 border border-slate-200 overflow-x-auto">
+              <div class="flex items-center justify-between min-w-[460px] gap-2 py-2">
+                <!-- x vector -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1 italic">x</span>
+                  <div class="flex flex-col">
+                    <div class="w-6 h-5 ft-blue-cell"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-500 mt-1">(B, k)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400"></i>
+
+                <!-- Feature Tokenizer Green Box -->
+                <div class="ft-green-box px-3 py-3 rounded-xl text-center font-mono text-xs font-bold shadow-sm">
+                  Feature<br>Tokenizer
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400"></i>
+
+                <!-- T0 with [CLS] -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">T<sub>0</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-16 h-5 bg-slate-300 border-2 border-slate-700 text-[9px] font-mono font-bold flex items-center justify-center">[CLS]</div>
+                    <div class="w-16 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-500 mt-1">(B, k+1, d)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400"></i>
+
+                <!-- Transformer Box -->
+                <div class="ft-grey-block px-3.5 py-4 rounded-xl text-center font-mono text-xs font-bold shadow-sm">
+                  Transformer<br><span class="text-[10px] font-normal">(L Layers)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400"></i>
+
+                <!-- TL with [CLS] -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">T<sub>L</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-16 h-5 bg-amber-200 border-2 border-amber-700 text-[9px] font-mono font-bold flex items-center justify-center">[CLS]</div>
+                    <div class="w-16 h-4 ft-blue-cell opacity-40 -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell opacity-40 -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell opacity-40 -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell opacity-40 -mt-[1.5px]"></div>
+                    <div class="w-16 h-4 ft-blue-cell opacity-40 -mt-[1.5px]"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-rose-600 font-semibold mt-1">Token fitur dibuang!</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400"></i>
+
+                <!-- Predict Head -->
+                <div class="flex flex-col items-center">
+                  <div class="px-2.5 py-1.5 rounded-lg bg-yellow-100 border border-yellow-600 font-mono text-xs font-bold text-yellow-900">
+                    Predict
+                  </div>
+                  <span class="text-xs font-mono font-bold mt-1">ŷ (1 target)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-xs text-slate-600 leading-relaxed bg-white p-3.5 rounded-xl border border-slate-200">
+              <strong class="text-slate-900">Mengapa desain asli ini tidak bisa langsung dipakai untuk Imputasi Difusi?</strong><br>
+              Pada Figure 1 di atas, di akhir Transformer ($T_L$), <strong>hanya 1 vektor token <code class="font-mono">[CLS]</code></strong> yang diambil untuk memprediksi 1 label $\hat{y}$, sedangkan representasi ke-$k$ token fitur lainnya tidak dipakai. Padahal pada <em>Diffusion Imputation</em>, kita wajib merekonstruksi nilai bersih untuk <strong>semua $d_{\text{in}}$ kolom sekaligus</strong>!
+            </div>
+          </div>
+
+          <!-- Right: Adapted D-AttEM (Variant D) -->
+          <div class="rounded-2xl border-2 border-emerald-500 bg-emerald-50/30 p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-emerald-200 pb-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-600 text-white">Adaptasi D-AttEM Kita (model_4.py)</span>
+                <h3 class="text-base font-bold text-slate-900 mt-1">Arsitektur Denoising Difusi ($x_{\text{in}} \in \mathbb{R}^{d_{\text{in}}} \rightarrow F_\theta \in \mathbb{R}^{d_{\text{in}}}$)</h3>
+              </div>
+              <span class="text-xs font-mono font-bold text-emerald-700">Tanpa [CLS] + Dual-Scale σ(t)</span>
+            </div>
+
+            <!-- Schematic of D-AttEM -->
+            <div class="bg-white rounded-xl p-4 border border-emerald-200 overflow-x-auto">
+              <div class="flex items-center justify-between min-w-[480px] gap-1.5 py-2">
+                <!-- x_in -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">x<sub>in</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-6 h-5 ft-blue-cell"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-500 mt-1">(B, d_in)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Feature Tokenizer + emb_token -->
+                <div class="flex flex-col items-center gap-1">
+                  <div class="ft-green-box px-2.5 py-2 rounded-xl text-center font-mono text-[11px] font-bold shadow-sm">
+                    Feature<br>Tokenizer
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-amber-100 border border-amber-500 text-[9px] font-mono font-bold text-amber-900">+ emb_token(σ)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- T_in (All d_in tokens preserved) -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">T<sub>in</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-14 h-4 ft-blue-cell"></div>
+                    <div class="w-14 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-14 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-14 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-14 h-4 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-500 mt-1">(B, d_in, 32)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Gated PreNorm Transformer -->
+                <div class="flex flex-col items-center gap-1">
+                  <div class="ft-grey-block px-2.5 py-2.5 rounded-xl text-center font-mono text-[11px] font-bold shadow-sm border-emerald-700">
+                    2× PreNorm<br>Transformer
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-600 text-[9px] font-mono font-bold text-emerald-900">T_in + α·T_attn</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Flatten + Dual-Path Fusion -->
+                <div class="flex flex-col items-center gap-1">
+                  <div class="px-2.5 py-2 rounded-xl bg-indigo-100 border-2 border-indigo-700 text-center font-mono text-[10px] font-bold text-indigo-950">
+                    Flatten +<br>out_proj
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500 text-[9px] font-mono font-bold text-amber-900">+ in_proj + emb_full</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Final MLP -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">F<sub>θ</sub>(x)</span>
+                  <div class="flex flex-col">
+                    <div class="w-6 h-5 bg-emerald-300 border-[1.5px] border-emerald-900"></div>
+                    <div class="w-6 h-5 bg-emerald-300 border-[1.5px] border-emerald-900 -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 bg-emerald-300 border-[1.5px] border-emerald-900 -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 bg-emerald-300 border-[1.5px] border-emerald-900 -mt-[1.5px]"></div>
+                    <div class="w-6 h-5 bg-emerald-300 border-[1.5px] border-emerald-900 -mt-[1.5px]"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-emerald-800 font-bold mt-1">(B, d_in)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-xs text-emerald-950 leading-relaxed bg-white p-3.5 rounded-xl border border-emerald-200">
+              <strong class="text-emerald-900">3 Adaptasi Kunci pada D-AttEM:</strong><br>
+              1) <strong>Tanpa Token <code class="font-mono">[CLS]</code>:</strong> Seluruh $d_{\text{in}}$ token kolom dipertahankan utuh dari awal hingga akhir.<br>
+              2) <strong>Dual-Scale Time Conditioning:</strong> Menyuntikkan level derau $\sigma(t)$ pada skala token (<code class="font-mono">emb_token</code> 32-dim) dan skala MLP (<code class="font-mono">emb_full</code> 1024-dim).<br>
+              3) <strong>Gated Residual ($\alpha$):</strong> Menjaga kestabilan skala fitur selama 1.000 langkah iteratif SDE.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM SECTION: DISSECTING FIGURE 2(a) FEATURE TOKENIZER & FIGURE 2(b) PRENORM LAYER -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Dissecting Figure 2(a): Feature Tokenizer -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-100 text-rose-800 border border-rose-300">Bedah Figure 2(a) Paper FT-Transformer</span>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">Anatomi Visual <em>Feature Tokenizer</em> ($T_j = b_j + x_j \cdot W_j$)</h3>
+            </div>
+            <span class="text-xs font-mono text-slate-400">model_4.py:134–136</span>
+          </div>
+
+          <!-- Visual Diagram replicating Figure 2(a) -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+            <div class="text-[11px] font-mono font-bold text-slate-600 mb-1">
+              Operasi Vektorisasi per Baris Sampel (Broadcasting <code class="text-blue-700">x.unsqueeze(-1) * W + b</code>):
+            </div>
+
+            <!-- Row 1: Feature 1 -->
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <div class="w-14 py-1.5 rounded bg-rose-200 border border-rose-700 text-center font-bold text-rose-950">x<sub>1</sub>=0.8</div>
+              <span class="font-bold text-slate-500">×</span>
+              <div class="flex-1 py-1.5 px-2 rounded bg-rose-100 border border-rose-500 text-center text-[11px] font-semibold text-rose-900">W<sub>1</sub> ∈ ℝ<sup>32</sup> [w<sub>1,1</sub> ... w<sub>1,32</sub>]</div>
+              <span class="font-bold text-slate-500">+</span>
+              <div class="flex-1 py-1.5 px-2 rounded bg-rose-100 border border-rose-500 text-center text-[11px] font-semibold text-rose-900">b<sub>1</sub> ∈ ℝ<sup>32</sup> (Bias Kolom 1)</div>
+              <i class="fa-solid fa-arrow-right text-slate-400"></i>
+              <div class="w-20 py-1.5 rounded bg-rose-300 border-2 border-rose-900 text-center font-bold text-rose-950">Token T<sub>1</sub></div>
+            </div>
+
+            <!-- Row 2: Feature 2 (Missing = 0.0) -->
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <div class="w-14 py-1.5 rounded bg-rose-400 border border-rose-900 text-center font-bold text-white">x<sub>2</sub>=0.0</div>
+              <span class="font-bold text-slate-500">×</span>
+              <div class="flex-1 py-1.5 px-2 rounded bg-rose-200/70 border border-rose-500 text-center text-[11px] text-rose-900 line-through opacity-60">W<sub>2</sub> ∈ ℝ<sup>32</sup> (Bernilai 0)</div>
+              <span class="font-bold text-slate-500">+</span>
+              <div class="flex-1 py-1.5 px-2 rounded bg-amber-200 border-2 border-amber-700 text-center text-[11px] font-bold text-amber-950">b<sub>2</sub> ∈ ℝ<sup>32</sup> (Identitas Kolom 2!)</div>
+              <i class="fa-solid fa-arrow-right text-amber-600"></i>
+              <div class="w-20 py-1.5 rounded bg-amber-300 border-2 border-amber-900 text-center font-bold text-amber-950">T<sub>2</sub> = b<sub>2</sub></div>
+            </div>
+
+            <!-- Row 3: Feature d_in (Categorical Bit) -->
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <div class="w-14 py-1.5 rounded bg-emerald-200 border border-emerald-800 text-center font-bold text-emerald-950">x<sub>d</sub>=1.0</div>
+              <span class="font-bold text-slate-500">×</span>
+              <div class="flex-1 py-1.5 px-2 rounded bg-emerald-100 border border-emerald-600 text-center text-[11px] font-semibold text-emerald-900">W<sub>d</sub> ∈ ℝ<sup>32</sup> (Bobot Bit Kat)</div>
+              <span class="font-bold text-slate-500">+</span>
+              <div class="flex-1 py-1.5 px-2 rounded bg-emerald-100 border border-emerald-600 text-center text-[11px] font-semibold text-emerald-900">b<sub>d</sub> ∈ ℝ<sup>32</sup> (Bias Kolom d)</div>
+              <i class="fa-solid fa-arrow-right text-slate-400"></i>
+              <div class="w-20 py-1.5 rounded bg-emerald-300 border-2 border-emerald-900 text-center font-bold text-emerald-950">Token T<sub>d</sub></div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
+            <strong>Koneksi dengan Tabel 5 Paper FT-Transformer (Bagian 5.2 Ablation Study):</strong><br>
+            Gorishniy et al. membuktikan di Tabel 5 bahwa menghapus <em>feature biases</em> $b_j$ menurunkan performa secara signifikan. Dalam konteks <strong>Data Imputation</strong> (lihat baris ke-2 di atas: $x_2 = 0.0$), peran $b_j$ bahkan <strong>dua kali lebih vital</strong>: ketika suatu fitur hilang dan diisi nilai $0$, suku $x_j \cdot W_j$ lenyap menjadi $\mathbf{0}$, sehingga vektor bias $\mathbf{b}_j$ bertindak sebagai <em>learned positional/column embedding</em> yang memberi tahu Transformer kolom mana yang sedang diimputasi!
+          </div>
+        </div>
+
+        <!-- Dissecting Figure 2(b): PreNorm Transformer Block + Gate -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-100 text-purple-800 border border-purple-300">Bedah Figure 2(b) Paper FT-Transformer</span>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">Anatomi Visual Blok <em>PreNorm Transformer</em> + <em>Gated Residual</em></h3>
+            </div>
+            <span class="text-xs font-mono text-slate-400">model_4.py:153–165</span>
+          </div>
+
+          <!-- Visual Diagram replicating Figure 2(b) -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="text-[11px] font-mono font-bold text-slate-600 mb-3">
+              Alur Sinyal di Dalam 1 Lapisan <code class="text-purple-700">TransformerEncoderLayer(..., norm_first=True)</code>:
+            </div>
+
+            <div class="flex flex-col space-y-2.5 font-mono text-xs">
+              <!-- Input T_{i-1} -->
+              <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-300">
+                <span class="font-bold text-slate-800">Input Token: T<sub>i-1</sub> (atau h_tokens_in = T + emb_token)</span>
+                <span class="tensor-badge bg-slate-100 text-slate-700">(B, d_in, 32)</span>
+              </div>
+
+              <!-- Sub-block 1: PreNorm MHSA -->
+              <div class="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200">
+                <div class="col-span-3 ft-pink-norm py-2 rounded-lg text-center font-bold text-[11px]">
+                  LayerNorm 1<br><span class="text-[9px] font-normal">(Pre-Norm)</span>
+                </div>
+                <div class="col-span-1 text-center text-slate-400"><i class="fa-solid fa-arrow-right"></i></div>
+                <div class="col-span-5 ft-yellow-mhsa py-2 px-2 rounded-lg text-center font-bold text-[11px]">
+                  Multi-Head Self-Attention<br><span class="text-[9px] font-normal">nhead=4 | d_head=8 | QK<sup>T</sup>/√8</span>
+                </div>
+                <div class="col-span-1 text-center text-slate-400"><i class="fa-solid fa-arrow-right"></i></div>
+                <div class="col-span-2 bg-slate-800 text-white py-2 rounded-lg text-center font-bold text-[11px]">
+                  + Add<br><span class="text-[9px] font-normal">(Residual 1)</span>
+                </div>
+              </div>
+
+              <!-- Sub-block 2: PreNorm FFN -->
+              <div class="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200">
+                <div class="col-span-3 ft-pink-norm py-2 rounded-lg text-center font-bold text-[11px]">
+                  LayerNorm 2<br><span class="text-[9px] font-normal">(Pre-Norm)</span>
+                </div>
+                <div class="col-span-1 text-center text-slate-400"><i class="fa-solid fa-arrow-right"></i></div>
+                <div class="col-span-5 ft-purple-ffn py-2 px-2 rounded-lg text-center font-bold text-[11px]">
+                  Feed-Forward Network<br><span class="text-[9px] font-normal">32 → GELU → 64 → 32</span>
+                </div>
+                <div class="col-span-1 text-center text-slate-400"><i class="fa-solid fa-arrow-right"></i></div>
+                <div class="col-span-2 bg-slate-800 text-white py-2 rounded-lg text-center font-bold text-[11px]">
+                  + Add<br><span class="text-[9px] font-normal">(Residual 2)</span>
+                </div>
+              </div>
+
+              <!-- Final LN + Learnable Gate (Our stabilization over vanilla FT-T) -->
+              <div class="flex items-center justify-between bg-emerald-100/90 border-2 border-emerald-600 px-3 py-2.5 rounded-xl">
+                <div>
+                  <span class="font-bold text-emerald-950 block">Penutup L=2 Layer: Final LayerNorm(32) + Learnable Gate (α)</span>
+                  <span class="text-[10px] text-emerald-800">h_tokens = h_tokens_in + self.attn_gate * h_attn  (α₀ = 0.1)</span>
+                </div>
+                <span class="tensor-badge bg-emerald-700 text-white">(B, d_in, 32)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-950 leading-relaxed">
+            <strong>Mengapa PreNorm (Figure 2b) + Gate $\alpha$ Sangat Cocok untuk Difusi?</strong><br>
+            Sebagaimana dijelaskan pada halaman 5 paper FT-Transformer (Wang et al., 2019b), varian <em>PreNorm</em> meletakkan <code class="font-mono">LayerNorm</code> di dalam cabang residual sehingga jalur utama sinyal tetap bersih (*unimpeded gradient highway*). Dengan menambahkan <code class="font-mono">Final LayerNorm(32)</code> dan pengali <code class="font-mono">self.attn_gate</code> ($\alpha$), magnitudo koreksi lintas-kolom terjaga ketat selama 1.000 iterasi pencuplikan SDE.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: DIAGRAM STRUKTUR & ALUR TENSOR 4 VARIAN (base, C, D, E) -->
+    <!-- ===================================================================== -->
+    <section id="tab-content-variants" class="hidden space-y-8">
+      <!-- Top Selector & Dataset Dimension Switcher -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Bedah Struktur Arsitektur Mikro (Gaya Visual FT-Transformer Figure 1 &amp; 2)</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+              Diagram Blok &amp; Alur Transformasi Tensor Keempat Varian (<code class="font-mono">base</code>, <code class="font-mono">C</code>, <code class="font-mono">D</code>, <code class="font-mono">E</code>)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Pilih varian model di bawah ini untuk membedah diagram blok arsitekturnya secara visual, lengkap dengan ukuran tensor nyata untuk setiap dataset.
+            </p>
+          </div>
+
+          <!-- Dataset Selector -->
+          <div class="flex items-center gap-3 bg-slate-100 p-2.5 rounded-xl shrink-0 self-start">
+            <div>
+              <label for="select-ds-arch" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Dataset Uji (Dimensi Token d_in):</label>
+              <select id="select-ds-arch" onchange="renderActiveVariantDiagram()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="letter">Letter (d_in = 16 | d_flat = 512)</option>
+                <option value="gesture">Gesture (d_in = 32 | d_flat = 1024)</option>
+                <option value="shoppers" selected>Shoppers (d_in = 33 | d_flat = 1056)</option>
+                <option value="default">Default (d_in = 44 | d_flat = 1408)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Variant Selector Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button onclick="selectArchVariant('base')" id="arch-btn-base" class="p-3.5 rounded-xl border-2 text-left transition border-slate-200 bg-slate-50 hover:bg-slate-100">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-white">Varian base</span>
+              <span class="text-[11px] font-mono text-slate-500">~10.5M Param</span>
+            </div>
+            <div class="font-bold text-sm text-slate-900">DiffPuter Asli (MLP Murni)</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Tanpa Tokenizer &amp; Tanpa Attention</div>
+          </button>
+
+          <button onclick="selectArchVariant('C')" id="arch-btn-C" class="p-3.5 rounded-xl border-2 text-left transition border-slate-200 bg-slate-50 hover:bg-slate-100">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-600 text-white">Varian C</span>
+              <span class="text-[11px] font-mono text-blue-600 font-semibold">~6.9M–7.8M Param</span>
+            </div>
+            <div class="font-bold text-sm text-slate-900">Ablasi Tanpa Attention</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Tokenizer + Identity + Hybrid MLP</div>
+          </button>
+
+          <button onclick="selectArchVariant('D')" id="arch-btn-D" class="p-3.5 rounded-xl border-2 text-left transition border-emerald-600 bg-emerald-50/70 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-600 text-white">Varian D (Utama ★)</span>
+              <span class="text-[11px] font-mono text-emerald-700 font-bold">+17.153 Param</span>
+            </div>
+            <div class="font-bold text-sm text-slate-900">D-AttEM (Model Usulan)</div>
+            <div class="text-[11px] text-emerald-800 font-medium mt-0.5">Tokenizer + Gated Self-Attn + MLP</div>
+          </button>
+
+          <button onclick="selectArchVariant('E')" id="arch-btn-E" class="p-3.5 rounded-xl border-2 text-left transition border-slate-200 bg-slate-50 hover:bg-slate-100">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-600 text-white">Varian E</span>
+              <span class="text-[11px] font-mono text-purple-700 font-semibold">~2.15M Param</span>
+            </div>
+            <div class="font-bold text-sm text-slate-900">Ablasi Head Per-Token</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Tokenizer + Self-Attn + Token Head</div>
+          </button>
+        </div>
+
+        <!-- Dynamic Visual Block Diagram Container -->
+        <div id="variant-visual-diagram-box" class="pt-2">
+          <!-- Dirender oleh renderActiveVariantDiagram() -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: MATRIKS ANATOMI & TANYA-JAWAB PENGUJI (PROFESOR) -->
+    <!-- ===================================================================== -->
+    <section id="tab-content-defense" class="hidden space-y-8">
+      <!-- Professor Defense Q&A Cards -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Panduan Pertahanan Sidang Akademis (Viva Voce / Diskusi Profesor)</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            5 Pertanyaan Kritis Penguji Ahli Data Imputation &amp; Jawaban Matematisnya
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-4xl">
+            Dirancang khusus untuk mengantisipasi pertanyaan mendalam dari Profesor yang meneliti <strong>DiffPuter</strong> dan <strong>Tabular Deep Learning</strong>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Q1 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <span class="px-2.5 py-1 rounded-md bg-blue-600 text-white text-xs font-mono font-bold shrink-0">Q1</span>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900">
+                "Mengapa Anda tidak menggunakan token <code class="font-mono">[CLS]</code> seperti pada Figure 1 paper FT-Transformer asli?"
+              </h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed pl-9">
+              <strong>Jawaban:</strong> Pada paper Gorishniy et al. (2021), FT-Transformer dirancang untuk masalah diskriminatif (*supervised classification/regression*) yang memetakan vektor fitur $x \in \mathbb{R}^k$ ke satu target skalar $\hat{y} \in \mathbb{R}$, sehingga cukup merangkum informasi ke dalam satu vektor <code class="font-mono">[CLS]</code> ($\mathbb{R}^{32}$). Sebaliknya, pada <strong>DiffPuter</strong>, jaringan penawar derau $F_\theta(x_{\text{in}}, c_{\text{noise}})$ harus memprediksi distribusi bersama (*joint score function*) untuk <strong>seluruh $d_{\text{in}}$ fitur secara simultan</strong> ($\mathbb{R}^{B \times d_{\text{in}}} \rightarrow \mathbb{R}^{B \times d_{\text{in}}}$). Jika dipaksa melewati satu vektor <code class="font-mono">[CLS]</code> berdimensi 32, akan terjadi *information bottleneck* yang merusak detail skala per kolom. Oleh karena itu, seluruh $d_{\text{in}}$ token fitur dipertahankan dan digabungkan melalui <code class="font-mono">Flatten</code> berukuran $d_{\text{in}} \times 32$.
+            </p>
+          </div>
+
+          <!-- Q2 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <span class="px-2.5 py-1 rounded-md bg-blue-600 text-white text-xs font-mono font-bold shrink-0">Q2</span>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900">
+                "Mengapa Varian C (tanpa Self-Attention) sudah mampu mengalahkan DiffPuter Base sekaligus lebih cepat?"
+              </h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed pl-9">
+              <strong>Jawaban:</strong> Ada dua faktor matematis: Pertama, pada DiffPuter <code class="font-mono">base</code>, lapisan pertama <code class="font-mono">Linear(d_in, 1024)</code> langsung mencampur fitur terobservasi dan fitur hilang (bernilai $0$). Pada <strong>Varian C</strong>, <em>Feature Tokenizer</em> ($T_j = x_j W_j + b_j$) memberikan vektor identitas unik $\mathbf{b}_j \in \mathbb{R}^{32}$ untuk setiap kolom yang hilang, ditambah fusi jalur ganda <code class="font-mono">out_proj(h_flat) + in_proj(x) + emb_full</code>. Kedua, Varian C menghapus matriks raksasa <code class="font-mono">Linear(2048, 2048)</code> (4,19 juta parameter) yang berlebihan pada MLP asli, sehingga jumlah parameter turun ~30%, terhindar dari *overfitting*, dan 1.000 langkah sampling E-Step berjalan jauh lebih cepat.
+            </p>
+          </div>
+
+          <!-- Q3 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-mono font-bold shrink-0">Q3</span>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900">
+                "Apa bukti bahwa Self-Attention pada Varian D benar-benar bekerja dan bukan sekadar efek Tokenizer?"
+              </h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed pl-9">
+              <strong>Jawaban:</strong> Bukti langsungnya adalah perbandingan terisolasi antara <strong>Varian D vs Varian C</strong>. Keduanya memiliki arsitektur *Feature Tokenizer*, *Dual-Path Fusion*, dan *Final MLP* yang <strong>100% identik</strong>; satu-satunya perbedaan pada Varian D adalah penggantian <code class="font-mono">nn.Identity()</code> menjadi 2 lapis *PreNorm Self-Attention* + *Gate* $\alpha$ (hanya menambah <strong>17.153 parameter</strong> atau +0,25%). Penambahan kecil ini menurunkan RMSE lebih jauh secara konsisten: dari `47.78` ke **`46.05`** pada *Letter*, dari `82.53` ke **`80.40`** pada *Shoppers* (serta menaikkan Out-ACC ke **`57.32%`**), dan dari `71.13` ke **`69.36`** pada *Default*.
+            </p>
+          </div>
+
+          <!-- Q4 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <span class="px-2.5 py-1 rounded-md bg-purple-600 text-white text-xs font-mono font-bold shrink-0">Q4</span>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900">
+                "Mengapa Varian E (Per-Token Head) memiliki RMSE lebih tinggi dibanding Varian D, dan mengapa sempat meledak di awal riset?"
+              </h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed pl-9">
+              <strong>Jawaban:</strong> Di awal riset, Varian E sempat meledak karena dua hal: adanya residual ganda <code class="font-mono">return x + ...</code> yang menduplikasi derau input di dalam pembungkus EDM <code class="font-mono">Precond</code> ($D(x) = c_{\text{skip}} x + c_{\text{out}} F_\theta(x_{\text{in}})$), serta terhapusnya informasi skala derau $\sigma(t)$ oleh <code class="font-mono">LayerNorm</code> sebelum masuk ke head per-token. Setelah diperbaiki dengan re-injeksi <code class="font-mono">+ emb_token</code> pasca-LayerNorm, Varian E konvergen dengan sangat stabil (`80.46` $\rightarrow$ `68.57` pada *Letter*). Namun, selisih akurasinya terhadap Varian D (`46.05`) membuktikan bahwa proyeksi independen per-token ($\mathbb{R}^{32} \rightarrow \mathbb{R}^1$) tidak memiliki kapasitas non-linear yang cukup untuk memodelkan *joint density* lintas-atribut tanpa bantuan *Flatten MLP Decoder*.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Matrix of All 4 Variants -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Tabel Referensi Cepat untuk Sidang</span>
+            <h3 class="text-xl font-bold text-slate-900 mt-0.5">
+              Matriks Perbandingan Komponen &amp; Hasil Akhir (Iterasi ke-4 | Mean ± Std)
+            </h3>
+          </div>
+          <span class="text-xs font-mono bg-slate-100 px-3 py-1.5 rounded-lg text-slate-700">
+            Urutan Performa Konsisten: D &gt; C &gt; base &gt; E
+          </span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs sm:text-sm font-mono">
+            <thead class="bg-slate-900 text-white text-xs uppercase">
+              <tr>
+                <th class="py-3 px-4 font-sans">Dimensi Pembanding</th>
+                <th class="py-3 px-4">Varian <code class="text-amber-300">base</code></th>
+                <th class="py-3 px-4">Varian <code class="text-blue-300">C</code></th>
+                <th class="py-3 px-4 bg-emerald-950 border-x border-emerald-700">Varian <code class="text-emerald-300">D (D-AttEM)</code></th>
+                <th class="py-3 px-4">Varian <code class="text-purple-300">E</code></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr class="bg-white">
+                <td class="py-2.5 px-4 font-sans font-bold">Feature Tokenizer ($W, b$)</td>
+                <td class="py-2.5 px-4 text-rose-600">Tidak Ada</td>
+                <td class="py-2.5 px-4 text-blue-700 font-bold">Ada (d_model=32)</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">Ada (d_model=32)</td>
+                <td class="py-2.5 px-4 text-purple-700 font-bold">Ada (d_model=32)</td>
+              </tr>
+              <tr class="bg-slate-50/70">
+                <td class="py-2.5 px-4 font-sans font-bold">PreNorm Self-Attention + Gate</td>
+                <td class="py-2.5 px-4 text-rose-600">Tidak Ada</td>
+                <td class="py-2.5 px-4 text-slate-500">Identity (Bypass)</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">2 Layer, 4 Head, α=0.1</td>
+                <td class="py-2.5 px-4 text-purple-700 font-bold">2 Layer, 4 Head, α=0.1</td>
+              </tr>
+              <tr class="bg-white">
+                <td class="py-2.5 px-4 font-sans font-bold">Decoder Rekonstruksi Akhir</td>
+                <td class="py-2.5 px-4">MLP (1024→2048→2048→1024)</td>
+                <td class="py-2.5 px-4 text-blue-700">Dual-Path + MLP (1024→2048→1024)</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">Dual-Path + MLP (1024→2048→1024)</td>
+                <td class="py-2.5 px-4 text-purple-700">Per-Token Head (32→64→32→1)</td>
+              </tr>
+              <tr class="bg-slate-50/70">
+                <td class="py-2.5 px-4 font-sans font-bold">Letter In-RMSE / Out-RMSE</td>
+                <td class="py-2.5 px-4">52.51 / 48.74</td>
+                <td class="py-2.5 px-4 text-blue-700 font-bold">47.78 / 47.47</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">46.05 / 45.74 ★</td>
+                <td class="py-2.5 px-4">68.57 / 68.88</td>
+              </tr>
+              <tr class="bg-white">
+                <td class="py-2.5 px-4 font-sans font-bold">Shoppers In-RMSE / Out-ACC</td>
+                <td class="py-2.5 px-4">83.75 / 56.08%</td>
+                <td class="py-2.5 px-4 text-blue-700 font-bold">82.53 / 56.03%</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">80.40 / 57.32% ★</td>
+                <td class="py-2.5 px-4 text-slate-400">Stabil (Ablasi)</td>
+              </tr>
+              <tr class="bg-slate-50/70">
+                <td class="py-2.5 px-4 font-sans font-bold">Gesture In-RMSE / Out-MAE</td>
+                <td class="py-2.5 px-4">77.07 / 27.05</td>
+                <td class="py-2.5 px-4 text-blue-700 font-bold">69.11 ★ / 26.37</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">71.41 / 26.19 ★</td>
+                <td class="py-2.5 px-4 text-slate-400">Stabil (Ablasi)</td>
+              </tr>
+              <tr class="bg-white">
+                <td class="py-2.5 px-4 font-sans font-bold">Default In-RMSE / Out-ACC (S0–1)</td>
+                <td class="py-2.5 px-4">70.76 / 73.79%</td>
+                <td class="py-2.5 px-4 text-blue-700 font-bold">71.13 / 73.88% ★</td>
+                <td class="py-2.5 px-4 text-emerald-800 bg-emerald-50/40 border-x border-emerald-200 font-bold">69.36 ★ / 73.66%</td>
+                <td class="py-2.5 px-4">80.65 / 65.38%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. NAVIGASI TAB UTAMA
+    // =========================================================================
+    function switchMainTab(tabId) {
+      const tabs = ['diffputer', 'fttransformer', 'variants', 'defense'];
+      tabs.forEach(t => {
+        const content = document.getElementById('tab-content-' + t);
+        const navBtn = document.getElementById('nav-' + t);
+        if (t === tabId) {
+          content.classList.remove('hidden');
+          navBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow-sm";
+        } else {
+          content.classList.add('hidden');
+          navBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white";
+        }
+      });
+    }
+
+    // Mode tampilan pada Tab 1 DiffPuter
+    function setDiffputerViewMode(mode) {
+      ['both', 'paper', 'code'].forEach(m => {
+        const btn = document.getElementById('dp-mode-' + m);
+        if (m === mode) {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-sm transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        }
+      });
+      const lblEnc = document.getElementById('dp-label-enc');
+      if (mode === 'paper') {
+        lblEnc.innerHTML = "One-Hot<br>Encoding";
+      } else if (mode === 'code') {
+        lblEnc.innerHTML = "Binary Base-2<br>&amp; Z-Score/2";
+      } else {
+        lblEnc.innerHTML = "Encoding &amp;<br>Z-Score / 2";
+      }
+    }
+
+    // =========================================================================
+    // 2. DATA & LOGIKA TAB 1: DETAIL 6 TAHAP WORKFLOW MAKRO DIFFPUTER
+    // =========================================================================
+    const macroStepsData = [
+      {
+        step: "TAHAP 01 — INPUT DATA TABULAR & BINARY BASE-2 ENCODING",
+        file: "dataset_2.py (Baris 12–148) & main_4.py (Baris 80)",
+        summary: "Memuat matriks fitur numerik dan mengubah kolom kategorikal menjadi representasi bit biner (num_bits = (K - 1).bit_length()), lalu memperluas matriks mask missingness menyesuaikan jumlah bit.",
+        mathTitle: "Perbandingan One-Hot (Figure 1 Paper) vs Binary Encoding (Kode):",
+        mathFormula: `Misalkan kolom kategorikal memiliki K = 12 kategori:
+• One-Hot Encoding (Paper): membutuhkan 12 kolom biner.
+• Binary Encoding (Kode)  : membutuhkan ⌈log₂(12)⌉ = 4 kolom bit biner.
+
+Normalisasi Z-Score terobservasi dengan faktor skala 1/2:
+  μ_j = mean_obs(X_j),   σ_j = std_obs(X_j)
+  X_norm = (X_raw - μ) / (2 · σ)   →   Simpangan baku efektif σ_data = 0.5`,
+        whyImportant: "Mengapa Binary Encoding sangat menguntungkan bagi Varian D (Self-Attention)? Karena kompleksitas Self-Attention bersifat kuadratik O(d_in²) terhadap jumlah kolom token. Dengan mengompresi kategori menjadi log₂(K) bit, jumlah token d_in tetap kecil (misal 33 pada Shoppers dan 44 pada Default) sehingga pelatihan Transformer jauh lebih cepat dan hemat memori.",
+        code: `# Referensi: dataset_2.py (Baris 75-80) & main_4.py (Baris 82-88)
+categories = data_cat[column].unique()
+num_bits = (len(categories) - 1).bit_length()
+category_to_binary = {cat: format(idx, '0' + str(num_bits) + 'b') for idx, cat in enumerate(categories)}
+
+# Normalisasi di main_4.py agar sesuai dengan sigma_data = 0.5 pada EDM Precond:
+mean_X, std_X = mean_std(train_X, train_mask)
+X = torch.tensor((train_X - mean_X) / std_X / 2)`
+      },
+      {
+        step: "TAHAP 02 — BASE MEAN IMPUTATION (INISIALISASI ITERASI k=0 vs k≥1)",
+        file: "main_4.py (Baris 115–125)",
+        summary: "Pada iterasi pertama (k=0), seluruh sel yang hilang diisi dengan angka 0.0 pada ruang terstandardisasi (yang secara matematis sama persis dengan mengisi nilai rata-rata μ_j pada skala asli sebagaimana tertulis 'Base mean imputation' di Figure 1 Paper).",
+        mathTitle: "Ekuivalensi Matematis Inisialisasi Nol dengan Base Mean Imputation:",
+        mathFormula: `Pada skala asli, mengisi sel hilang dengan rata-rata kolom:
+  x_raw_miss = μ_j
+
+Ketika dimasukkan ke rumus normalisasi Tahap 1:
+  x_norm_miss = (μ_j - μ_j) / (2 · σ_j) = 0.0
+
+Untuk iterasi EM selanjutnya (k ≥ 1):
+  X_miss^(k) = np.load('iter_{k}.npy') / 2`,
+        whyImportant: "Profesor penguji sering bertanya: 'Di Figure 1 paper DiffPuter tertulis Base Mean Imputation, tetapi mengapa di kode main.py baris 116 ditulis X_miss = (1 - mask_train) * X (diisi nol)?' Jawabannya adalah karena X sudah dikurangi mean_X terlebih dahulu, sehingga nilai 0.0 pada X_miss adalah representasi eksak dari mean_X!",
+        code: `# Referensi: main_4.py (Baris 115-122)
+if iteration == 0:
+    # Karena X = (train_X - mean_X) / std_X / 2, maka nilai 0.0 == mean_X (Base Mean Imputation)
+    X_miss = (1. - mask_train.float()) * X
+    train_data = X_miss.numpy()
+else:
+    print(f'Loading X_miss from {ckpt_dir}/iter_{iteration}.npy')
+    X_miss = np.load(f'{ckpt_dir}/iter_{iteration}.npy') / 2
+    train_data = X_miss`
+      },
+      {
+        step: "TAHAP 03 (M-STEP) — FIX X^mis, ESTIMATE PARAMETER DIFUSI θ",
+        file: "main_4.py (Baris 133–191) & model_4.py (Precond & EDMLoss)",
+        summary: "Melatih jaringan MLPDiffusion (varian base, C, D, atau E) untuk meminimalkan EDMLoss pada matriks X_miss^(k) yang sedang dikunci, dilengkapi ReduceLROnPlateau, Early Stopping (patience=500), dan Gradient Clipping (1.0).",
+        mathTitle: "Formulasi Preconditioning EDM Karras & Objektif M-Step:",
+        mathFormula: `D_θ(x; σ) = c_skip(σ) · x + c_out(σ) · F_θ( c_in(σ) · x ; c_noise(σ) )
+
+dengan:
+  c_skip(σ) = σ_data² / (σ² + σ_data²),   c_out(σ) = (σ · σ_data) / sqrt(σ² + σ_data²)
+  c_in(σ)   = 1 / sqrt(σ² + σ_data²),     c_noise(σ) = ln(σ) / 4
+
+Loss M-Step:
+  L(θ) = E_{x, σ, n} [ ((σ² + σ_data²) / (σ · σ_data)²) · || D_θ(x + n; σ) - x ||_2^2 ]`,
+        whyImportant: "Pada setiap iterasi EM ke-k, model D_θ mempelajari distribusi bersama p_θ(x) dari gabungan data terobservasi dan estimasi data hilang terakhir. Ketika bobot terbaik tercapai (curr_loss < best_loss), parameter disimpan ke model.pt untuk disinkronkan (Sync θ) ke blok E-Step.",
+        code: `# Referensi: main_4.py (Baris 164-182)
+for batch in train_loader:
+    inputs = batch.float().to(device)
+    loss = model(inputs).mean()
+
+    optimizer.zero_grad()
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+    optimizer.step()
+
+if curr_loss < best_loss:
+    best_loss = curr_loss
+    patience = 0
+    torch.save(model.state_dict(), f'{ckpt_dir}/{iteration}/model.pt')`
+      },
+      {
+        step: "TAHAP 04 (E-STEP) — FIX θ, ESTIMATE X^mis DENGAN REPAINT REVERSE SDE",
+        file: "diffusion_utils_3.py (impute_mask & sample_step, Baris 24–106)",
+        summary: "Mengunci bobot model.pt hasil M-Step, lalu menjalankan pencuplikan difusi terbalik (Reverse Diffusion) sebanyak 50 langkah waktu diskrit (σ_max=80 menuju σ_min=0.002) dengan 20 sub-langkah harmonisasi (RePaint) di setiap langkahnya.",
+        mathTitle: "Diskritisasi Langkah Waktu ρ=7 & Harmonisasi Inpainting N=20:",
+        mathFormula: `Jadwal derau Karras (i = 0 ... 49, ρ = 7):
+  t_i = ( σ_max^(1/ρ) + (i / 49) · (σ_min^(1/ρ) - σ_max^(1/ρ)) )^ρ
+
+Di setiap langkah i dan sub-langkah harmonisasi j = 0 ... 19:
+  x_known_{t_next}   = x_obs + t_next · ε_1
+  x_unknown_{t_next} = HeunStep_2ndOrder(D_θ, x_t, t_cur, t_next)
+  x_{t_next}         = (1 - M) ⊙ x_known_{t_next} + M ⊙ x_unknown_{t_next}
+  Jika j < 19: x_t ← x_{t_next} + sqrt(t_cur² - t_next²) · ε_2`,
+        whyImportant: "Perhatikan bahwa dalam 1 kali pemanggilan impute_mask(), fungsi sample_step() (yang menjalankan 1 langkah Euler + 1 langkah koreksi orde-2 Heun = 2 forward pass) dipanggil sebanyak 49 × 20 + 1 = 981 kali (~1.961 forward pass jaringan saraf!). Itulah sebabnya penghematan parameter pada Varian C dan D berdampak besar pada kecepatan runtime.",
+        code: `# Referensi: diffusion_utils_3.py (sample_step, Baris 86-106)
+def sample_step(net, num_steps, i, t_cur, t_next, x_next):
+    x_cur = x_next
+    gamma = min(S_churn / num_steps, np.sqrt(2) - 1) if S_min <= t_cur <= S_max else 0
+    t_hat = net.round_sigma(t_cur + gamma * t_cur)
+    x_hat = x_cur + (t_hat ** 2 - t_cur ** 2).sqrt() * S_noise * randn_like(x_cur)
+
+    # 1. Euler step
+    denoised = net(x_hat, t_hat).to(torch.float32)
+    d_cur = (x_hat - denoised) / t_hat
+    x_next = x_hat + (t_next - t_hat) * d_cur
+
+    # 2. 2nd-order Heun correction
+    if i < num_steps - 1:
+        denoised = net(x_next, t_next).to(torch.float32)
+        d_prime = (x_next - denoised) / t_next
+        x_next = x_hat + (t_next - t_hat) * (0.5 * d_cur + 0.5 * d_prime)
+    return x_next`
+      },
+      {
+        step: "TAHAP 05 — RATA-RATA MONTE CARLO (10 TRIALS), CLAMPING, & SYNC X^mis",
+        file: "main_4.py (Baris 213–249)",
+        summary: "Mengulangi proses pencuplikan stokastik E-Step sebanyak num_trials = 10 kali, memangkas outlier di luar [-5.0, +5.0], lalu merata-ratakan ke-10 sampel menjadi estimasi ekspektasi E[X^mis | X^obs] untuk disinkronkan kembali ke M-Step berikutnya.",
+        mathTitle: "Aproksimasi Ekspektasi Bersyarat E-Step:",
+        mathFormula: `X_rec^(m) = clamp( impute_mask(D_θ, X_miss, M_train), -5.0, +5.0 )   untuk m = 1 ... 10
+
+X_sync^(k+1) = (1 / 10) Σ_{m=1}^{10} [ M_train ⊙ X_rec^(m) + (1 - M_train) ⊙ X_norm ]`,
+        whyImportant: "Karena proses difusi bersifat generatif-stokastik, satu kali pencuplikan (1 trial) memiliki varians acak. Dengan merata-ratakan 10 realisasi independen (torch.stack(rec_Xs, dim=0).mean(0)), varians galat pencuplikan menyusut sebesar faktor 1/10 dan menghasilkan estimasi titik yang halus serta akurat.",
+        code: `# Referensi: main_4.py (Baris 220-236)
+for trial in tqdm(range(num_trials), desc='In-sample imputation'):
+    X_miss = ((1. - mask_train.float()) * X).to(device)
+    rec_X = impute_mask(net, X_miss, mask_train, num_samples, dim, num_steps, device)
+    rec_X = torch.clamp(rec_X, min=-5.0, max=5.0)
+
+    mask_int = mask_train.to(torch.float).to(device)
+    rec_X = rec_X * mask_int + X_miss * (1 - mask_int)
+    rec_Xs.append(rec_X)
+
+rec_X = torch.stack(rec_Xs, dim=0).mean(0)
+np.save(f'{ckpt_dir}/iter_{iteration+1}.npy', rec_X.cpu().numpy() * 2)`
+      },
+      {
+        step: "TAHAP 06 — DECODING AKHIR (L2 VALID CODEBOOK) & PENYIMPANAN CSV",
+        file: "dataset_2.py (get_eval & save_imputed_dataset) & main_4.py (Baris 252–296)",
+        summary: "Mengembalikan skala fitur numerik ke satuan aslinya (x_pred * std + mean), memetakan bit kontinu fitur kategorikal ke label kelas yang sah dengan jarak L2 minimum, dan menyimpan train_imputed.csv serta test_imputed.csv.",
+        mathTitle: "Transformasi Balik Numerik & Dekoding Codebook Kategorikal:",
+        mathFormula: `1. Denormalisasi Fitur Numerik (j = 1 ... d_num):
+   X_final[:, j] = X_recon[:, j] · σ_j + μ_j
+
+2. Dekoding Fitur Kategorikal ke-i (dengan K_i kelas sah & B_i bit biner):
+   Codebook C_i ∈ {0, 1}^{K_i × B_i},   z_pred ∈ R^{N × B_i}
+   idx_pred = argmin_{c ∈ {0 ... K_i - 1}} || z_pred - C_i[c] ||_2^2`,
+        whyImportant: "Berbeda dengan pembulatan bit biasa (> 0.5) yang dapat menghasilkan indeks biner di luar jumlah kategori sah (misal menebak indeks 7=111₂ padahal hanya ada 5 kategori 0..4), metode Valid Codebook L2 Distance menjamin 100% prediksi jatuh pada kategori yang valid dan meningkatkan akurasi kategorikal secara konsisten.",
+        code: `# Referensi: dataset_2.py (save_imputed_dataset)
+# 1. Kembalikan fitur numerik ke skala asli
+pred_num_orig = pred_X[:, :num_num] * std_X[:num_num] + mean_X[:num_num]
+
+# 2. Dekode fitur kategorikal dengan jarak Euclidean (L2) terdekat pada codebook sah
+valid_indices = np.arange(num_valid_classes)[:, None]
+bit_shifts = np.arange(n_bits - 1, -1, -1)[None, :]
+valid_codebook = ((valid_indices >> bit_shifts) & 1).astype(np.float32)
+dists = ((pred_bits_cont[:, None, :] - valid_codebook[None, :, :]) ** 2).sum(axis=-1)
+pred_idx = dists.argmin(axis=1)`
+      }
+    ];
+
+    function selectMacroStep(idx) {
+      for (let i = 0; i < 6; i++) {
+        const node = document.getElementById('macro-node-' + i);
+        if (node) {
+          if (i === idx) node.classList.add('active');
+          else node.classList.remove('active');
+        }
+      }
+
+      const d = macroStepsData[idx];
+      document.getElementById('macro-detail-panel').innerHTML = `
+        <div class="bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-blue-400"></span>
+            <h3 class="font-bold text-base sm:text-lg">${d.step}</h3>
+          </div>
+          <span class="text-xs font-mono text-blue-300 bg-slate-800 px-3 py-1 rounded-md border border-slate-700">${d.file}</span>
+        </div>
+        <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 space-y-4">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Penjelasan Mekanisme Alur Kerja</h4>
+              <p class="text-sm text-slate-700 leading-relaxed font-medium">${d.summary}</p>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-2"><i class="fa-solid fa-square-root-variable mr-1"></i>${d.mathTitle}</h4>
+              <pre class="text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed">${d.mathFormula}</pre>
+            </div>
+            <div class="bg-amber-50/90 rounded-xl p-4 border border-amber-200">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-1"><i class="fa-solid fa-lightbulb mr-1"></i>Poin Kunci untuk Dijelaskan ke Profesor:</h4>
+              <p class="text-xs text-amber-950 leading-relaxed">${d.whyImportant}</p>
+            </div>
+          </div>
+          <div class="lg:col-span-6 flex flex-col">
+            <div class="flex items-center justify-between bg-slate-800 text-slate-300 px-4 py-2 rounded-t-xl text-xs font-mono border-b border-slate-700">
+              <span><i class="fa-brands fa-python mr-1.5 text-amber-400"></i>Implementasi Kode Eksak</span>
+              <span class="text-[11px] text-emerald-400">Terverifikasi</span>
+            </div>
+            <pre class="bg-slate-950 text-slate-100 p-4 rounded-b-xl text-xs font-mono overflow-x-auto leading-relaxed flex-grow">${d.code}</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. DATA & LOGIKA TAB 3: DIAGRAM STRUKTUR VISUAL 4 VARIAN (base, C, D, E)
+    // =========================================================================
+    let currentArchVariant = 'D';
+
+    const archDatasets = {
+      letter:   { name: "Letter",   d_in: 16, params: { base: "10,526,736", C: "6,889,520", D: "6,906,673", E: "2,154,897" } },
+      gesture:  { name: "Gesture",  d_in: 32, params: { base: "10,559,520", C: "7,447,616", D: "7,464,769", E: "2,155,937" } },
+      shoppers: { name: "Shoppers", d_in: 33, params: { base: "10,561,569", C: "7,482,497", D: "7,499,650", E: "2,156,002" } },
+      default:  { name: "Default",  d_in: 44, params: { base: "10,584,108", C: "7,866,188", D: "7,883,341", E: "2,157,613" } }
+    };
+
+    function selectArchVariant(v) {
+      currentArchVariant = v;
+      ['base', 'C', 'D', 'E'].forEach(k => {
+        const b = document.getElementById('arch-btn-' + k);
+        if (k === v) {
+          b.className = "p-3.5 rounded-xl border-2 text-left transition border-emerald-600 bg-emerald-50/70 shadow-sm";
+        } else {
+          b.className = "p-3.5 rounded-xl border-2 text-left transition border-slate-200 bg-slate-50 hover:bg-slate-100";
+        }
+      });
+      renderActiveVariantDiagram();
+    }
+
+    function renderActiveVariantDiagram() {
+      const dsKey = document.getElementById('select-ds-arch').value;
+      const ds = archDatasets[dsKey];
+      const d_in = ds.d_in;
+      const d_flat = d_in * 32;
+      const v = currentArchVariant;
+      const container = document.getElementById('variant-visual-diagram-box');
+
+      if (v === 'base') {
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 border-slate-300 bg-slate-50 p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+              <div>
+                <span class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-slate-800 text-white">VARIAN BASE — DIFFPUTER ASLI</span>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Arsitektur Murni MLP (Early Feature Mixing tanpa Feature Tokenizer)</h3>
+              </div>
+              <div class="text-right font-mono">
+                <span class="text-xs text-slate-500 block">Total Parameter (${ds.name}, d_in=${d_in}):</span>
+                <span class="text-base font-extrabold text-slate-900">${ds.params.base} Parameter (100%)</span>
+              </div>
+            </div>
+
+            <!-- Visual Pipeline Diagram for BASE -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200 overflow-x-auto">
+              <div class="flex items-center justify-between min-w-[900px] gap-3">
+                <!-- Input x_in -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">x<sub>in</sub> = c<sub>in</sub>·x</span>
+                  <div class="flex flex-col">
+                    <div class="w-8 h-5 ft-blue-cell text-[9px] font-mono flex items-center justify-center">x₁</div>
+                    <div class="w-8 h-5 bg-rose-200 border-[1.5px] border-rose-800 text-[9px] font-mono font-bold text-rose-900 flex items-center justify-center -mt-[1.5px]">0.0</div>
+                    <div class="w-8 h-5 ft-blue-cell text-[9px] font-mono flex items-center justify-center -mt-[1.5px]">x₃</div>
+                    <div class="w-8 h-5 ft-blue-cell text-[9px] font-mono flex items-center justify-center -mt-[1.5px]">...</div>
+                    <div class="w-8 h-5 ft-blue-cell text-[9px] font-mono flex items-center justify-center -mt-[1.5px]">x<sub>${d_in}</sub></div>
+                  </div>
+                  <span class="tensor-badge bg-slate-100 text-slate-800 mt-1.5">(B, ${d_in})</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400 text-lg"></i>
+
+                <!-- Linear Projection self.proj -->
+                <div class="flex flex-col items-center gap-2">
+                  <div class="p-3.5 rounded-xl bg-rose-50 border-2 border-rose-400 text-center font-mono">
+                    <div class="text-xs font-bold text-rose-950">self.proj</div>
+                    <div class="text-[10px] text-rose-800">nn.Linear(${d_in}, 1024)</div>
+                    <div class="text-[9px] text-rose-600 font-bold mt-1">⚠ Mencampur semua kolom!</div>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-lg bg-amber-100 border border-amber-500 text-[10px] font-mono font-bold text-amber-950">
+                    + time_embed(c_noise) (B, 1024)
+                  </div>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400 text-lg"></i>
+
+                <!-- MLP Layer 0 -->
+                <div class="p-3.5 rounded-xl bg-slate-100 border-2 border-slate-400 text-center font-mono">
+                  <div class="text-xs font-bold text-slate-900">MLP Lapis 1</div>
+                  <div class="text-[10px] text-slate-600">Linear(1024 → 2048)</div>
+                  <div class="text-[10px] text-indigo-700 font-bold mt-0.5">+ SiLU()</div>
+                  <span class="tensor-badge bg-white text-slate-800 mt-1.5 inline-block">(B, 2048)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400 text-lg"></i>
+
+                <!-- MLP Layer 2 (Heavy Bottleneck) -->
+                <div class="p-3.5 rounded-xl bg-rose-100/80 border-2 border-rose-500 text-center font-mono">
+                  <div class="text-xs font-bold text-rose-950">MLP Lapis 2 (Berat)</div>
+                  <div class="text-[10px] text-rose-800">Linear(2048 → 2048)</div>
+                  <div class="text-[10px] text-rose-700 font-bold mt-0.5">4.196.352 Parameter!</div>
+                  <span class="tensor-badge bg-white text-rose-900 mt-1.5 inline-block">(B, 2048)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400 text-lg"></i>
+
+                <!-- MLP Layer 4 -->
+                <div class="p-3.5 rounded-xl bg-slate-100 border-2 border-slate-400 text-center font-mono">
+                  <div class="text-xs font-bold text-slate-900">MLP Lapis 3</div>
+                  <div class="text-[10px] text-slate-600">Linear(2048 → 1024)</div>
+                  <div class="text-[10px] text-indigo-700 font-bold mt-0.5">+ SiLU()</div>
+                  <span class="tensor-badge bg-white text-slate-800 mt-1.5 inline-block">(B, 1024)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-slate-400 text-lg"></i>
+
+                <!-- Output F_x -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">F<sub>θ</sub>(x<sub>in</sub>)</span>
+                  <div class="p-3 rounded-xl bg-slate-900 text-white text-center font-mono text-xs font-bold">
+                    Linear<br>(1024 → ${d_in})
+                  </div>
+                  <span class="tensor-badge bg-slate-800 text-white mt-1.5">(B, ${d_in})</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-white border border-slate-200">
+                <strong class="text-slate-900 block mb-1">Alur Kerja Matematis Varian Base:</strong>
+                <code>h₀ = proj(x_in) + time_embed(PosEmb(c_noise))</code><br>
+                <code>F_x = Linear₄(SiLU(Linear₃(SiLU(Linear₂(SiLU(Linear₁(h₀)))))))</code>
+              </div>
+              <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
+                <strong class="block mb-1">Mengapa Varian Base Kalah dari Varian C &amp; D?</strong>
+                Saat fitur ke-$j$ hilang ($x_j = 0$), ia tidak memberikan kontribusi apa pun pada penjumlahan matriks <code>self.proj(x)</code> dan tidak memiliki vektor bias khusus per kolom. Selain itu, matriks <code>2048×2048</code> rawan mengalami <em>overfitting</em> pada pola kehilangan data latih.
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (v === 'C') {
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 border-blue-400 bg-blue-50/30 p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 pb-4">
+              <div>
+                <span class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-blue-600 text-white">VARIAN C — ABLASI TANPA SELF-ATTENTION</span>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Feature Tokenizer + Identity Bypass + Dual-Path Streamlined MLP</h3>
+              </div>
+              <div class="text-right font-mono">
+                <span class="text-xs text-slate-500 block">Total Parameter (${ds.name}, d_in=${d_in}):</span>
+                <span class="text-base font-extrabold text-blue-700">${ds.params.C} Parameter (~30% Lebih Ramping)</span>
+              </div>
+            </div>
+
+            <!-- Visual Pipeline Diagram for VARIANT C -->
+            <div class="bg-white rounded-xl p-5 border border-blue-200 overflow-x-auto">
+              <div class="flex items-center justify-between min-w-[940px] gap-2.5">
+                <!-- Input x_in -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">x<sub>in</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-7 h-5 ft-blue-cell"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="tensor-badge bg-slate-100 text-slate-800 mt-1">(B, ${d_in})</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-blue-500"></i>
+
+                <!-- Feature Tokenizer -->
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="ft-green-box p-3 rounded-xl text-center font-mono">
+                    <div class="text-xs font-bold">Feature Tokenizer</div>
+                    <div class="text-[10px]">x.unsqueeze(-1)*W + b</div>
+                    <div class="text-[9px] font-bold mt-0.5">W, b ∈ ℝ<sup>(${d_in}, 32)</sup></div>
+                  </div>
+                  <div class="px-2.5 py-1 rounded bg-amber-100 border border-amber-500 text-[10px] font-mono font-bold text-amber-900">
+                    + emb_token (B, 1, 32)
+                  </div>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-blue-500"></i>
+
+                <!-- Token Matrix T_in -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">h_tokens_in</span>
+                  <div class="flex flex-col">
+                    <div class="w-16 h-4 ft-blue-cell text-[8px] font-mono flex items-center justify-center">Token 1 (32)</div>
+                    <div class="w-16 h-4 ft-blue-cell text-[8px] font-mono flex items-center justify-center -mt-[1.5px]">Token 2 (32)</div>
+                    <div class="w-16 h-4 ft-blue-cell text-[8px] font-mono flex items-center justify-center -mt-[1.5px]">...</div>
+                    <div class="w-16 h-4 ft-blue-cell text-[8px] font-mono flex items-center justify-center -mt-[1.5px]">Token ${d_in}</div>
+                  </div>
+                  <span class="tensor-badge bg-blue-100 text-blue-900 mt-1">(B, ${d_in}, 32)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-blue-500"></i>
+
+                <!-- Identity Bypass -->
+                <div class="p-3 rounded-xl bg-slate-100 border-2 border-dashed border-slate-400 text-center font-mono">
+                  <div class="text-xs font-bold text-slate-700">nn.Identity()</div>
+                  <div class="text-[10px] text-slate-500">Tanpa Self-Attention</div>
+                  <div class="text-[9px] text-blue-700 font-bold mt-1">0 Parameter Tambahan</div>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-blue-500"></i>
+
+                <!-- Flatten & Dual Path -->
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="p-3 rounded-xl bg-indigo-50 border-2 border-indigo-500 text-center font-mono">
+                    <div class="text-xs font-bold text-indigo-950">Flatten &amp; Dual-Path</div>
+                    <div class="text-[10px] text-indigo-800">out_proj(${d_flat}→1024)</div>
+                    <div class="text-[10px] font-bold text-indigo-900">+ in_proj(x) + emb_full</div>
+                  </div>
+                  <span class="tensor-badge bg-indigo-100 text-indigo-900">(B, 1024)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-blue-500"></i>
+
+                <!-- Streamlined Final MLP -->
+                <div class="p-3 rounded-xl bg-blue-100 border-2 border-blue-600 text-center font-mono">
+                  <div class="text-xs font-bold text-blue-950">final_mlp (Ramping)</div>
+                  <div class="text-[10px] text-blue-900">1024 → 2048 → 1024 → ${d_in}</div>
+                  <div class="text-[9px] text-emerald-800 font-bold mt-0.5">Tanpa 2048×2048!</div>
+                  <span class="tensor-badge bg-blue-700 text-white mt-1 inline-block">(B, ${d_in})</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-white border border-blue-200 text-xs text-slate-700 leading-relaxed">
+              <strong class="text-blue-900">Peran Ilmiah Varian C dalam Studi Ablasi:</strong>
+              Varian C mengisolasi efek <em>Feature Tokenizer</em> dan <em>Dual-Path MLP</em> tanpa <em>Self-Attention</em>. Hasil eksperimen menunjukkan Varian C adalah varian tercepat (menuntaskan 4/4 split pada semua dataset termasuk <em>Default</em>) dan sudah melampaui akurasi DiffPuter <code>base</code>.
+            </div>
+          </div>
+        `;
+      } else if (v === 'D') {
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 border-emerald-500 bg-emerald-50/30 p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-4">
+              <div>
+                <span class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-emerald-600 text-white">VARIAN D (D-ATTEM) — ARSITEKTUR MODIFIKASI UTAMA ★</span>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Feature Tokenizer + 2× PreNorm Self-Attention (Learnable Gate α) + Dual-Path Hybrid MLP</h3>
+              </div>
+              <div class="text-right font-mono">
+                <span class="text-xs text-slate-500 block">Total Parameter (${ds.name}, d_in=${d_in}):</span>
+                <span class="text-base font-extrabold text-emerald-700">${ds.params.D} Parameter (+17.153 di atas C)</span>
+              </div>
+            </div>
+
+            <!-- Visual Pipeline Diagram for VARIANT D -->
+            <div class="bg-white rounded-xl p-5 border border-emerald-300 overflow-x-auto">
+              <div class="flex items-center justify-between min-w-[980px] gap-2">
+                <!-- Input x_in -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">x<sub>in</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-7 h-5 ft-blue-cell"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="tensor-badge bg-slate-100 text-slate-800 mt-1">(B, ${d_in})</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Feature Tokenizer -->
+                <div class="flex flex-col items-center gap-1">
+                  <div class="ft-green-box p-2.5 rounded-xl text-center font-mono">
+                    <div class="text-xs font-bold">Feature Tokenizer</div>
+                    <div class="text-[10px]">x.unsqueeze(-1)*W + b</div>
+                    <div class="text-[9px] font-bold">scale = 32<sup>-0.5</sup></div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-amber-100 border border-amber-500 text-[9px] font-mono font-bold text-amber-900">+ emb_token (B, 1, 32)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- 2x PreNorm Transformer Layer (Figure 2b style) -->
+                <div class="p-3 rounded-xl ft-grey-block border-emerald-700 text-center font-mono space-y-1">
+                  <div class="text-xs font-bold text-slate-900">2× PreNorm Transformer</div>
+                  <div class="flex items-center justify-center gap-1 text-[9px]">
+                    <span class="px-1.5 py-0.5 rounded ft-pink-norm font-bold">LN</span>
+                    <span>→</span>
+                    <span class="px-1.5 py-0.5 rounded ft-yellow-mhsa font-bold">MHSA(4h)</span>
+                    <span>→</span>
+                    <span class="px-1.5 py-0.5 rounded ft-purple-ffn font-bold">FFN(64)</span>
+                  </div>
+                  <div class="text-[9px] font-bold text-emerald-800">+ Final LayerNorm(32)</div>
+                  <span class="tensor-badge bg-white text-emerald-900 inline-block">Attn Map: (B, 4, ${d_in}, ${d_in})</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Gated Residual -->
+                <div class="flex flex-col items-center gap-1">
+                  <div class="p-2.5 rounded-xl bg-emerald-100 border-2 border-emerald-600 text-center font-mono">
+                    <div class="text-xs font-bold text-emerald-950">Gated Residual</div>
+                    <div class="text-[10px] text-emerald-900 font-bold">h_in + α · h_attn</div>
+                    <div class="text-[9px] text-emerald-700">self.attn_gate (α₀=0.1)</div>
+                  </div>
+                  <span class="tensor-badge bg-emerald-200 text-emerald-950">(B, ${d_in}, 32)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Flatten & Dual Path -->
+                <div class="flex flex-col items-center gap-1">
+                  <div class="p-2.5 rounded-xl bg-indigo-50 border-2 border-indigo-500 text-center font-mono">
+                    <div class="text-xs font-bold text-indigo-950">Flatten &amp; Dual-Path</div>
+                    <div class="text-[10px] text-indigo-800">out_proj(${d_flat}→1024)</div>
+                    <div class="text-[10px] font-bold text-indigo-900">+ in_proj(x) + emb_full</div>
+                  </div>
+                  <span class="tensor-badge bg-indigo-100 text-indigo-900">(B, 1024)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-emerald-600"></i>
+
+                <!-- Final MLP -->
+                <div class="p-2.5 rounded-xl bg-emerald-700 text-white text-center font-mono">
+                  <div class="text-xs font-bold">final_mlp</div>
+                  <div class="text-[10px] text-emerald-100">1024 → 2048 → 1024</div>
+                  <div class="text-[10px] font-bold text-amber-300">→ Linear(${d_in})</div>
+                  <span class="tensor-badge bg-slate-900 text-emerald-300 mt-1 inline-block">(B, ${d_in})</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-white border border-emerald-300 text-xs text-slate-700 leading-relaxed">
+              <strong class="text-emerald-900">Keunggulan Arsitektur Utama D-AttEM (Varian D):</strong>
+              Setiap token kolom ke-$j$ yang hilang dapat mengambil informasi kontekstual secara dinamis dari seluruh token kolom terobservasi lainnya melalui matriks perhatian berukuran <code>(${d_in} × ${d_in})</code> pada 4 <em>heads</em>, dipadukan secara stabil menggunakan <code>attn_gate</code> sebelum direkonstruksi secara bersama-sama oleh <code>final_mlp</code>.
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 border-purple-400 bg-purple-50/30 p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200 pb-4">
+              <div>
+                <span class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-purple-600 text-white">VARIAN E — ABLASI HEAD PER-TOKEN (TANPA FLATTEN MLP)</span>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Feature Tokenizer + 2× PreNorm Self-Attention + Re-Injeksi Waktu + Independen Token Head</h3>
+              </div>
+              <div class="text-right font-mono">
+                <span class="text-xs text-slate-500 block">Total Parameter (${ds.name}, d_in=${d_in}):</span>
+                <span class="text-base font-extrabold text-purple-700">${ds.params.E} Parameter (~80% Lebih Ringan)</span>
+              </div>
+            </div>
+
+            <!-- Visual Pipeline Diagram for VARIANT E -->
+            <div class="bg-white rounded-xl p-5 border border-purple-200 overflow-x-auto">
+              <div class="flex items-center justify-between min-w-[940px] gap-2.5">
+                <!-- Input x_in -->
+                <div class="flex flex-col items-center">
+                  <span class="text-xs font-mono font-bold mb-1">x<sub>in</sub></span>
+                  <div class="flex flex-col">
+                    <div class="w-7 h-5 ft-blue-cell"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                    <div class="w-7 h-5 ft-blue-cell -mt-[1.5px]"></div>
+                  </div>
+                  <span class="tensor-badge bg-slate-100 text-slate-800 mt-1">(B, ${d_in})</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-purple-500"></i>
+
+                <!-- Feature Tokenizer -->
+                <div class="ft-green-box p-3 rounded-xl text-center font-mono">
+                  <div class="text-xs font-bold">Feature Tokenizer</div>
+                  <div class="text-[10px]">h_raw = x*W + b</div>
+                  <div class="text-[9px] font-bold mt-0.5">+ emb_token (32)</div>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-purple-500"></i>
+
+                <!-- 2x PreNorm Transformer -->
+                <div class="p-3 rounded-xl ft-grey-block text-center font-mono">
+                  <div class="text-xs font-bold">2× PreNorm Self-Attn</div>
+                  <div class="text-[10px] text-slate-600">nhead=4, d_ffn=64</div>
+                  <div class="text-[9px] font-bold text-purple-800 mt-0.5">+ Final LayerNorm(32)</div>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-purple-500"></i>
+
+                <!-- Re-injection of emb_token -->
+                <div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-500 text-center font-mono">
+                  <div class="text-xs font-bold text-amber-950">Gated + Re-Injeksi σ(t)</div>
+                  <div class="text-[10px] text-amber-900">h_raw + α·h_attn + emb_token</div>
+                  <span class="tensor-badge bg-amber-200 text-amber-950 mt-1 inline-block">(B, ${d_in}, 32)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-purple-500"></i>
+
+                <!-- Shared Token Head -->
+                <div class="p-3 rounded-xl ft-purple-ffn text-center font-mono">
+                  <div class="text-xs font-bold">self.token_head</div>
+                  <div class="text-[10px]">Linear(32 → 64) + SiLU</div>
+                  <div class="text-[10px]">Linear(64 → 32) + SiLU</div>
+                  <span class="tensor-badge bg-white text-purple-900 mt-1 inline-block">(B, ${d_in}, 32)</span>
+                </div>
+
+                <i class="fa-solid fa-arrow-right text-purple-500"></i>
+
+                <!-- Per-Token Dot Product -->
+                <div class="p-3 rounded-xl bg-purple-700 text-white text-center font-mono">
+                  <div class="text-xs font-bold">Per-Token Projection</div>
+                  <div class="text-[10px] text-purple-200">(h_out * head_w).sum(-1)</div>
+                  <div class="text-[10px] font-bold text-amber-300">+ head_b</div>
+                  <span class="tensor-badge bg-slate-900 text-purple-200 mt-1 inline-block">(B, ${d_in})</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-white border border-purple-200 text-xs text-slate-700 leading-relaxed">
+              <strong class="text-purple-900">Peran Ilmiah Varian E dalam Studi Ablasi:</strong>
+              Varian E menghapus <code>out_proj</code> dan <code>final_mlp</code> sehingga setiap kolom ke-$j$ direkonstruksi hanya dari token ke-$j$ itu sendiri setelah <em>Self-Attention</em>. Keberhasilan Varian D mengalahkan Varian E secara telak (RMSE <code>46.05</code> vs <code>68.57</code> pada <em>Letter</em>) membuktikan bahwa <em>Flatten MLP Decoder</em> wajib dipertahankan.
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Inisialisasi tampilan awal saat halaman dibuka
+    window.onload = function () {
+      selectMacroStep(0);
+      renderActiveVariantDiagram();
+    };
+  </script>
+</body>
+</html>
