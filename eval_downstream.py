@@ -34,13 +34,25 @@ def evaluate_downstream(
     with open(info_path, "r") as f:
         info = json.load(f)
 
-    target_col_idx = info["target_col_idx"]
+    target_col_idx = info.get("target_col_idx", [])
     task_type = info.get("task_type", "binclass")  # 'binclass', 'multiclass', or 'regression'
 
     # Load ground-truth target labels y once from original train/test CSVs
     train_orig = pd.read_csv(os.path.join(DATA_DIR, dataname, "train.csv"))
     test_orig = pd.read_csv(os.path.join(DATA_DIR, dataname, "test.csv"))
-    target_col = train_orig.columns[target_col_idx[0]]
+
+    # Guard against empty target_col_idx (e.g., DiffPuter's default gesture.json where col 32 is Phase)
+    if len(target_col_idx) > 0:
+        target_col = train_orig.columns[target_col_idx[0]]
+    else:
+        used_idx = set(info.get("num_col_idx", [])) | set(info.get("cat_col_idx", []))
+        remaining = [i for i in range(len(train_orig.columns)) if i not in used_idx]
+        if not remaining:
+            print(f"[Skip] Dataset {dataname} tidak memiliki kolom target (target_col_idx kosong).")
+            return None
+        target_col = train_orig.columns[remaining[-1]]
+        print(f"[Info] target_col_idx kosong di {dataname}.json; memakai kolom sisa indeks {remaining[-1]} ('{target_col}') sebagai target.")
+
     y_train = train_orig[target_col].values
     y_test = test_orig[target_col].values
 
