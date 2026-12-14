@@ -27,6 +27,14 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def save_json_atomic(payload: dict, path: str) -> None:
+    """Write JSON atomically so partial/interrupted sessions never corrupt metrics.json."""
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w") as f:
+        json.dump(payload, f, indent=2)
+    os.replace(tmp_path, path)
+
+
 def run_estep_trials(
     net: torch.nn.Module,
     X_tensor: torch.Tensor,
@@ -67,6 +75,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--gpu", type=int, default=0, help="GPU index (-1 for CPU).")
     parser.add_argument("--split_idx", type=int, default=0, help="Mask split index.")
     parser.add_argument("--max_iter", type=int, default=5, help="Maximum EM iterations.")
+    parser.add_argument(
+        "--end_iter",
+        type=int,
+        default=None,
+        help="Optional exclusive stop iteration for splitting long runs across Kaggle sessions (e.g., --end_iter 3 runs iters 0,1,2).",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from the last completed EM iteration in ckpt_dir/result_dir.",
+    )
     parser.add_argument("--ratio", type=str, default="30", help="Masking ratio.")
     parser.add_argument("--hid_dim", type=int, default=1024, help="MLPDiffusion hidden dimension.")
     parser.add_argument("--mask", type=str, default="MCAR", help="Masking mechanism.")
@@ -183,15 +202,80 @@ def main() -> None:
     }
 
     result_txt_path = os.path.join(result_dir, "result.txt")
-    with open(result_txt_path, "w") as f:
-        f.write(
-            f"# Dataset={dataname} | Variant={variant} | Split={split_idx} | "
-            f"Seed={args.seed} | Params={total_params}\n"
-        )
+    metrics_json_path = os.path.join(result_dir, "metrics.json")
+
+    start_iter = 0
+    prev_total_runtime = 0.0
+
+    if args.resume:
+        if os.path.exists(metrics_json_path):
+            with open(metrics_json_path, "r") as f:
+                prev_history = json.load(f)
+            prev_iters = prev_history.get("iterations", [])
+            completed = 0
+            for idx, rec in enumerate(prev_iters):
+                npy_path = os.path.join(ckpt_dir, f"iter_{idx + 1}.npy")
+                if rec.get("iteration") == idx and os.path.exists(npy_path):
+                    completed += 1
+                else:
+                    break
+            if completed > 0:
+                start_iter = completed
+                history["iterations"] = prev_iters[:completed]
+                if completed == len(prev_iters) and "total_runtime_sec" in prev_history:
+                    prev_total_runtime = float(prev_history["total_runtime_sec"])
+                else:
+                    prev_total_runtime = float(
+                        sum(
+                            it.get("train_time_sec", 0.0)
+                            + it.get("sample_time_in_sec", 0.0)
+                            + it.get("sample_time_oos_sec", 0.0)
+                            for it in history["iterations"]
+                        )
+                    )
+                print(
+                    f"[Resume] Found metrics.json with {completed} completed iteration(s) "
+                    f"(prev_runtime={prev_total_runtime:.1f}s). Resuming at iteration {start_iter}."
+                )
+        else:
+            # Fallback for earlier interrupted runs that saved iter_{k}.npy before metrics.json existed
+            for k in range(args.max_iter - 1, 0, -1):
+                if os.path.exists(os.path.join(ckpt_dir, f"iter_{k}.npy")):
+                    start_iter = k
+                    print(
+                        f"[Resume] metrics.json not found, but {os.path.join(ckpt_dir, f'iter_{k}.npy')} exists. "
+                        f"Resuming directly at iteration {start_iter} (earlier iterations will not be in metrics.json)."
+                    )
+                    break
+
+    end_iter = args.max_iter if args.end_iter is None else min(args.end_iter, args.max_iter)
+
+    if start_iter >= args.max_iter:
+        print(f"[Resume] All {args.max_iter} iterations already completed. Nothing to run.")
+        return
+
+    if start_iter >= end_iter:
+        print(f"[Resume] Already reached start_iter={start_iter} >= end_iter={end_iter}. Nothing to run.")
+        return
+
+    if start_iter > 0:
+        set_seed(args.seed + start_iter)
+        if not os.path.exists(result_txt_path):
+            with open(result_txt_path, "w") as f:
+                f.write(
+                    f"# Dataset={dataname} | Variant={variant} | Split={split_idx} | "
+                    f"Seed={args.seed} | Params={total_params}\n"
+                )
+    else:
+        with open(result_txt_path, "w") as f:
+            f.write(
+                f"# Dataset={dataname} | Variant={variant} | Split={split_idx} | "
+                f"Seed={args.seed} | Params={total_params}\n"
+            )
 
     total_start = time.time()
 
-    for iteration in range(args.max_iter):
+    for iteration in range(start_iter, end_iter):
         iter_dir = os.path.join(ckpt_dir, str(iteration))
         os.makedirs(iter_dir, exist_ok=True)
         best_model_path = os.path.join(iter_dir, "model.pt")
@@ -229,7 +313,7 @@ def main() -> None:
             dim_feedforward=args.dim_ff,
         ).to(device)
 
-        if iteration == 0:
+        if iteration == start_iter:
             print(denoise_fn)
 
         model = Model(denoise_fn=denoise_fn, hid_dim=in_dim).to(device)
@@ -383,6 +467,8 @@ def main() -> None:
             "out_of_sample": oos_metrics,
         }
         history["iterations"].append(iter_record)
+        history["total_runtime_sec"] = round(prev_total_runtime + (time.time() - total_start), 3)
+        save_json_atomic(history, metrics_json_path)
 
         with open(result_txt_path, "a") as f:
             f.write(
@@ -436,12 +522,13 @@ def main() -> None:
             )
             print(f"Saved final imputed arrays to {npz_path}")
 
-    history["total_runtime_sec"] = round(time.time() - total_start, 3)
-    metrics_json_path = os.path.join(result_dir, "metrics.json")
-    with open(metrics_json_path, "w") as f:
-        json.dump(history, f, indent=2)
-
-    print(f"\nCompleted! Metrics saved to {metrics_json_path}")
+    if end_iter < args.max_iter:
+        print(
+            f"\nPaused cleanly after iteration {end_iter - 1}/{args.max_iter - 1}. "
+            f"Run again with --resume to continue. Metrics saved to {metrics_json_path}"
+        )
+    else:
+        print(f"\nCompleted! Metrics saved to {metrics_json_path}")
 
 
 if __name__ == "__main__":
